@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pedoman Budidaya Stroberi</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f172a;
+      color: white;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    /* === Navigasi === */
+    .nav {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .nav a {
+      text-decoration: none;
+      padding: 0.6rem 1.5rem;
+      border-radius: 0.5rem;
+      font-weight: bold;
+      color: white;
+      transition: background-color 0.3s ease;
+    }
+
+    .green {
+      background-color: #22c55e;
+    }
+
+    .green:hover {
+      background-color: #16a34a;
+    }
+
+    .blue {
+      background-color: #3b82f6;
+    }
+
+    .blue:hover {
+      background-color: #2563eb;
+    }
+
+    .red {
+      background-color: #ef4444;
+    }
+
+    .red:hover {
+      background-color: #dc2626;
+    }
+
+    h1.title {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 2rem;
+    }
+
+    .fase-box {
+      background-color: #1e293b;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .fase-box h2 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+      color: #facc15;
+    }
+
+    .fase-box p {
+      margin: 0.5rem 0;
+    }
+
+    .fase-box span {
+      font-weight: bold;
+      color: #38bdf8;
+    }
+
+    .fase-box ul {
+      list-style-type: disc;
+      margin-left: 2rem;
+      margin-top: 0.5rem;
+      color: #f1f5f9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="nav">
+    <a href="/dashboard" class="green">Dashboard</a>
+    <a href="/pedoman.html" class="blue">Pedoman Budidaya</a>
+    <a href="/logout" class="red">Logout</a>
+  </div>
+
+  <h1 class="title">📋 Pedoman Budidaya Stroberi Berdasarkan Data Sensor</h1>
+  <div id="faseContainer"></div>
+
+  <script>
+    async function loadPedoman() {
+      try {
+        const res = await fetch("/budidaya");
+        const data = await res.json();
+
+        const container = document.getElementById("faseContainer");
+        container.innerHTML = "";
+
+        data.forEach(item => {
+          container.innerHTML += `
+            <div class="fase-box">
+              <h2>${item.fase}</h2>
+              <p>🌡️ Suhu rata-rata: <span>${item.temperature} °C</span></p>
+              <p>💧 Kelembaban rata-rata: <span>${item.humidity} %</span></p>
+              <p>🧪 Konduktivitas rata-rata: <span>${item.conductivity} µS/cm</span></p>
+              <p>📌 Rekomendasi:</p>
+              <ul>
+                ${item.rekomendasi.map(r => `<li>${r}</li>`).join("")}
+              </ul>
+            </div>
+          `;
+        });
+      } catch (err) {
+        document.getElementById("faseContainer").innerHTML = "❌ Gagal mengambil data dari server.";
+        console.error(err);
+      }
+    }
+
+    loadPedoman();
+  </script>
+</body>
+</html>

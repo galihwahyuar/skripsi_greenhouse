@@ -1,0 +1,8 @@
+{% for item in data_per_bed %}
+  <h3>{{ item.bed.name }}</h3>
+  <p>Prediksi: {{ 'Perlu disiram' if item.prediction.prediction else 'Tidak perlu' }}</p>
+  <p>Confidence: {{ item.prediction.confidence }}</p>
+  <p>Sensor 8 jam terakhir: {{ item.sensors_8h|length }} data</p>
+  <p>Sensor 12 jam terakhir: {{ item.sensors_12h|length }} data</p>
+  <hr>
+{% endfor %}

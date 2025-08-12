@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Monitoring Penyiraman</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+
+  <h1 class="text-2xl font-bold mb-4">Monitoring Penyiraman per Bed</h1>
+
+  <div id="bed-data" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+  <script>
+    async function fetchBedData() {
+      const response = await fetch('/api/per-bed');
+      const data = await response.json();
+
+      const container = document.getElementById('bed-data');
+      container.innerHTML = ''; // clear dulu
+
+      data.forEach(bed => {
+        const card = `
+          <div class="bg-white shadow p-4 rounded-lg border border-gray-200">
+            <h2 class="text-lg font-semibold mb-2">${bed.bed}</h2>
+            <p><strong>Sensor ID:</strong> ${bed.sensor_id}</p>
+            <p><strong>Suhu:</strong> ${bed.temperature} °C</p>
+            <p><strong>Kelembaban:</strong> ${bed.humidity} %</p>
+            <p><strong>Konduktivitas:</strong> ${bed.conductivity} µS/cm</p>
+            <p><strong>Status:</strong> ${bed.status}</p>
+            <p class="text-sm text-gray-400 mt-2">${bed.timestamp}</p>
+          </div>
+        `;
+        container.innerHTML += card;
+      });
+    }
+
+    fetchBedData();
+    setInterval(fetchBedData, 30000); // auto refresh setiap 30 detik
+  </script>
+</body>
+</html>

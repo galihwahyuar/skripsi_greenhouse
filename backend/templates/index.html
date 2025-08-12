@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Prediksi Penyiraman</title>
+    <style>
+        .card {
+            background-color: #1f2937;
+            color: #facc15;
+            padding: 20px;
+            border-radius: 12px;
+            font-family: sans-serif;
+            width: fit-content;
+        }
+        .desc {
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+    <div class="card" id="prediksiCard">
+        <h3>Prediksi Penyiraman Per Bed</h3>
+        <p><strong>Status:</strong> <span id="status">--</span></p>
+        <p class="desc" id="narasi">--</p>
+    </div>
+
+    <script>
+        fetch("/api/prediksi-per-bed?sensor_id=1")
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("status").textContent = data.status;
+                document.getElementById("narasi").textContent = data.narasi;
+            })
+            .catch(err => {
+                document.getElementById("narasi").textContent = "Gagal mengambil data prediksi.";
+            });
+    </script>
+</body>
+</html>

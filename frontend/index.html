@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenhouse Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-900 text-white p-4">
+
+  <!-- Navigasi -->
+  <div class="flex justify-end space-x-3 mb-4">
+    <a href="/index.html" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Dashboard</a>
+    <a href="/pedoman.html" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Pedoman Budidaya</a>
+    <a href="/logout" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Logout</a>
+  </div>
+
+  <h1 class="text-3xl font-bold mb-6">Greenhouse Assistant</h1>
+
+  <!-- Dropdown Bed -->
+  <div class="flex justify-end mb-6 items-center space-x-2">
+    <label for="bedSelect" class="text-white text-sm font-semibold">Pilih Bed:</label>
+    <select id="bedSelect" class="bg-gray-800 text-white border border-green-500 rounded px-3 py-2 text-sm">
+      <option value="1">Bed 1</option>
+      <option value="2">Bed 2</option>
+    </select>
+  </div>
+
+  <!-- Hasil prediksi -->
+  <div id="bedResult" class="mt-4 text-white text-sm space-y-1"></div>
+
+  <!-- Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div class="bg-slate-800 p-4 rounded-xl shadow">
+      <div class="text-orange-400 text-2xl font-bold" id="temperature">-- °C</div>
+      <div class="text-sm text-slate-400">Suhu Rata-rata</div>
+    </div>
+    <div class="bg-slate-800 p-4 rounded-xl shadow">
+      <div class="text-green-400 text-2xl font-bold" id="humidity">-- %</div>
+      <div class="text-sm text-slate-400">Kelembaban</div>
+    </div>
+    <div class="bg-slate-800 p-4 rounded-xl shadow">
+      <div class="text-cyan-400 text-2xl font-bold" id="conductivity">-- μS/cm</div>
+      <div class="text-sm text-slate-400">Konduktivitas</div>
+    </div>
+    <div class="bg-slate-800 p-4 rounded-xl shadow col-span-1">
+      <div class="text-yellow-400 font-semibold">Prediksi Penyiraman</div>
+      <div class="text-sm" id="wateringStatus">Status: --</div>
+      <p class="text-sm text-slate-400">Kelembaban menurun & konduktivitas meningkat, tanaman kekurangan air</p>
+    </div>
+    <div class="bg-slate-800 p-4 rounded-xl shadow col-span-1 md:col-span-2">
+      <h2 class="font-semibold mb-2">Monitoring Sensor Realtime</h2>
+      <canvas id="sensorChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Grafik tren 8 jam -->
+  <div class="bg-slate-800 p-4 rounded-xl shadow col-span-1 md:col-span-2 mt-4">
+    <div class="mb-2">
+      <label for="bedSelectChart" class="block text-sm mb-1 text-slate-300">Pilih Bed / Sensor</label>
+      <select id="bedSelectChart" class="bg-slate-700 text-white px-4 py-2 rounded">
+        <option value="2">Bed 1</option>
+        <option value="3" selected>Bed 2</option>
+      </select>
+    </div>
+    <h2 class="font-semibold mb-2">Tren Sensor per 8 Jam</h2>
+    <canvas id="chart8jam"></canvas>
+  </div>
+
+  <!-- Script utama -->
+  <script>
+    const bedToSensorId = { "1": 2, "2": 3 };
+    let chartInstance, chart8JamInstance;
+
+  async function fetchPrediksi() {
+  const bed = document.getElementById("bedSelect").value;
+  const sensorId = bedToSensorId[bed]; // "1" → 2, "2" → 3
+  const resultBox = document.getElementById("bedResult");
+
+  if (!sensorId) {
+    resultBox.innerHTML = "";
+    return;
+  }
+
+  try {
+    const response = await fetch("http://localhost:5000/api/prediksi-per-bed");
+    const data = await response.json();
+    const sensorKey = `sensor_${sensorId}`;
+
+    if (!data[sensorKey]) {
+      resultBox.innerHTML = `<p class="text-red-400">Data tidak tersedia</p>`;
+      return;
+    }
+
+    const sensorData = data[sensorKey];
+
+    resultBox.innerHTML = `
+      <p><strong>Status:</strong> ${sensorData.status}</p>
+      <p><strong>Analisis:</strong> ${sensorData.narasi}</p>
+    `;
+
+    document.getElementById("temperature").innerText = sensorData.suhu + " °C";
+    document.getElementById("humidity").innerText = sensorData.kelembaban + "%";
+    document.getElementById("conductivity").innerText = sensorData.konduktivitas + " μS/cm";
+    document.getElementById("wateringStatus").innerText = sensorData.status;
+
+  } catch (error) {
+    resultBox.innerHTML = `<p class="text-red-400">Gagal mengambil data: ${error.message}</p>`;
+  }
+}
+
+
+
+
+    async function loadData() {
+      try {
+        const res = await fetch("http://localhost:5000/data?limit=30");
+        const data = await res.json();
+
+        const temp = data.map(d => d.soil_temperature);
+        const hum = data.map(d => d.soil_humidity);
+        const cond = data.map(d => d.soil_conductivity);
+        const time = data.map(d => new Date(d.created_at).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit' }));
+
+        document.getElementById("temperature").innerText = temp.at(-1).toFixed(1) + " °C";
+        document.getElementById("humidity").innerText = hum.at(-1).toFixed(0) + "%";
+        document.getElementById("conductivity").innerText = cond.at(-1).toFixed(0) + " μS/cm";
+        document.getElementById("wateringStatus").innerText = cond.at(-1) < 400 ? "Perlu disiram" : "Cukup air";
+
+        const ctx = document.getElementById("sensorChart").getContext("2d");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: time,
+            datasets: [
+              { label: "Suhu (°C)", data: temp, borderColor: "#f97316", tension: 0.3 },
+              { label: "Kelembaban (%)", data: hum, borderColor: "#22c55e", tension: 0.3 },
+              { label: "Konduktivitas (μS/cm)", data: cond, borderColor: "#0ea5e9", tension: 0.3 }
+            ]
+          },
+          options: {
+            plugins: { legend: { labels: { color: "#f1f5f9" } } },
+            scales: {
+              x: { ticks: { color: "#f1f5f9" } },
+              y: { ticks: { color: "#f1f5f9" } }
+            }
+          }
+        });
+      } catch (err) {
+        console.error("Gagal mengambil data:", err);
+      }
+    }
+
+    async function loadChart8Jam() {
+      try {
+        const sensorId = document.getElementById("bedSelectChart").value;
+        const res = await fetch(`http://localhost:5000/api/sensors?sensor_id=${sensorId}`);
+        const data = await res.json();
+
+        const labels = data.map(d => d.interval_label);
+        const suhu = data.map(d => d.soil_temperature);
+        const kelembaban = data.map(d => d.soil_humidity);
+        const konduktivitas = data.map(d => d.soil_conductivity);
+
+        const ctx = document.getElementById("chart8jam").getContext("2d");
+        if (chart8JamInstance) chart8JamInstance.destroy();
+
+        chart8JamInstance = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              { label: "Suhu (°C)", data: suhu, borderColor: "red", tension: 0.3 },
+              { label: "Kelembaban (%)", data: kelembaban, borderColor: "blue", tension: 0.3 },
+              { label: "Konduktivitas (μS/cm)", data: konduktivitas, borderColor: "green", tension: 0.3 }
+            ]
+          },
+          options: {
+            plugins: { legend: { labels: { color: "#f1f5f9" } } },
+            scales: {
+              x: { ticks: { color: "#f1f5f9" } },
+              y: { ticks: { color: "#f1f5f9" } }
+            }
+          }
+        });
+      } catch (err) {
+        console.error("Gagal ambil data tren 8 jam:", err);
+      }
+    }
+
+    document.getElementById("bedSelect").addEventListener("change", fetchPrediksi);
+    document.getElementById("bedSelectChart").addEventListener("change", loadChart8Jam);
+
+    window.onload = function () {
+      fetchPrediksi();
+      loadData();
+      loadChart8Jam();
+    };
+  </script>
+</body>
+</html>
